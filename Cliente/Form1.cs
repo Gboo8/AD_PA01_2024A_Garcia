@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Linq;
-using System.Text;
 using System.Windows.Forms;
 using System.Net.Sockets;
 using Protocolo;
@@ -11,6 +9,8 @@ namespace Cliente
     {
         private TcpClient remoto;
         private NetworkStream flujo;
+        // Instancia del protocolo que realiza las operaciones del cliente.
+        private Protocolo.Protocolo protocolo = new Protocolo.Protocolo();
 
         public FrmValidador()
         {
@@ -28,11 +28,6 @@ namespace Cliente
             {
                 MessageBox.Show("No se puedo establecer conexión " + ex.Message,
                     "ERROR");
-            }
-            finally 
-            {
-                flujo?.Close();
-                remoto?.Close();
             }
 
             panPlaca.Enabled = false;
@@ -61,8 +56,9 @@ namespace Cliente
                 Comando = "INGRESO",
                 Parametros = new[] { usuario, contraseña }
             };
-            
-            Respuesta respuesta = HazOperacion(pedido);
+
+            // Envía el pedido mediante la clase Protocolo y recibe la respuesta.
+            Respuesta respuesta = protocolo.HazOperacion(pedido, flujo);
             if (respuesta == null)
             {
                 MessageBox.Show("Hubo un error", "ERROR");
@@ -86,60 +82,20 @@ namespace Cliente
             }
         }
 
-        private Respuesta HazOperacion(Pedido pedido)
-        {
-            if(flujo == null)
-            {
-                MessageBox.Show("No hay conexión", "ERROR");
-                return null;
-            }
-            try
-            {
-                byte[] bufferTx = Encoding.UTF8.GetBytes(
-                    pedido.Comando + " " + string.Join(" ", pedido.Parametros));
-                
-                flujo.Write(bufferTx, 0, bufferTx.Length);
-
-                byte[] bufferRx = new byte[1024];
-                
-                int bytesRx = flujo.Read(bufferRx, 0, bufferRx.Length);
-                
-                string mensaje = Encoding.UTF8.GetString(bufferRx, 0, bytesRx);
-                
-                var partes = mensaje.Split(' ');
-                
-                return new Respuesta
-                {
-                    Estado = partes[0],
-                    Mensaje = string.Join(" ", partes.Skip(1).ToArray())
-                };
-            }
-            catch (SocketException ex)
-            {
-                MessageBox.Show("Error al intentar transmitir " + ex.Message,
-                    "ERROR");
-            }
-            finally 
-            {
-                flujo?.Close();
-                remoto?.Close();
-            }
-            return null;
-        }
-
         private void btnConsultar_Click(object sender, EventArgs e)
         {
             string modelo = txtModelo.Text;
             string marca = txtMarca.Text;
             string placa = txtPlaca.Text;
-            
+
             Pedido pedido = new Pedido
             {
                 Comando = "CALCULO",
                 Parametros = new[] { modelo, marca, placa }
             };
-            
-            Respuesta respuesta = HazOperacion(pedido);
+
+            // Envía el pedido mediante la clase Protocolo y recibe la respuesta.
+            Respuesta respuesta = protocolo.HazOperacion(pedido, flujo);
             if (respuesta == null)
             {
                 MessageBox.Show("Hubo un error", "ERROR");
@@ -212,14 +168,15 @@ namespace Cliente
         private void btnNumConsultas_Click(object sender, EventArgs e)
         {
             String mensaje = "hola";
-            
+
             Pedido pedido = new Pedido
             {
                 Comando = "CONTADOR",
                 Parametros = new[] { mensaje }
             };
 
-            Respuesta respuesta = HazOperacion(pedido);
+            // Envía el pedido mediante la clase Protocolo y recibe la respuesta.
+            Respuesta respuesta = protocolo.HazOperacion(pedido, flujo);
             if (respuesta == null)
             {
                 MessageBox.Show("Hubo un error", "ERROR");
